@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="max-width: 460px; margin: 0 auto;">
+    <div class="card">
+        <h1>Admin Access</h1>
+        <p class="card-subtitle">Secure portal for core administrators only.</p>
+        
+        <form method="POST" novalidate>
+            <div class="form-group">
+                <label>Admin Username</label>
+                <input type="text" name="username" placeholder="Enter username" required>
+            </div>
+            <div class="form-group">
+                <label>Safety Key</label>
+                <input type="password" name="password" placeholder="••••••••" required>
+            </div>
+            <div style="margin-top: var(--space-8);">
+                <button type="submit" class="btn">Authorize</button>
+            </div>
+        </form>
+        
+        <div class="divider"></div>
+        
+        <p style="text-align: center; font-size: 0.85rem; color: var(--text-lo);">
+            Authorization required for registry management.
+        </p>
+    </div>
+</div>
+{% endblock %}

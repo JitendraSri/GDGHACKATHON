@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div>
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--space-8);">
+        <div>
+            <h1>Team Registry Control</h1>
+            <p class="card-subtitle">Manage submissions and export validated records.</p>
+        </div>
+        <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary" style="margin-bottom: 8px;">De-authorize</a>
+    </div>
+
+    <!-- Field Selection for View and Export -->
+    <style>
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 6px;
+            margin-top: var(--space-4);
+        }
+        .filter-btn {
+            position: relative;
+            display: block;
+        }
+        .filter-btn input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0;
+            width: 0;
+        }
+        .filter-btn span {
+            display: block;
+            padding: 4px 8px;
+            background: var(--panel);
+            border: 1px solid var(--rim);
+            border-radius: var(--radius-sm);
+            font-size: 0.7rem;
+            font-weight: 500;
+            text-align: center;
+            color: var(--text-mid);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .filter-btn:hover span {
+            border-color: var(--gold);
+            color: var(--text-hi);
+        }
+        .filter-btn input:checked + span {
+            background: rgba(196, 171, 108, 0.1);
+            border-color: var(--gold);
+            color: var(--gold);
+            box-shadow: 0 0 5px rgba(196, 171, 108, 0.1);
+        }
+    </style>
+
+    <div class="card" style="margin-bottom: var(--space-8);">
+        <h3>Registry View Filters</h3>
+        <p style="font-size: 0.85rem; color: var(--text-mid); margin-bottom: var(--space-4);">
+            Toggle visibility of specific data columns.
+        </p>
+        
+        <form id="export-form" method="POST" action="">
+            <div class="filter-grid">
+                <label class="filter-btn">
+                    <input type="checkbox" name="fields" value="team_name" checked onchange="toggleColumns()">
+                    <span>Team Name</span>
+                </label>
+                {% for i in range(1, 5) %}
+                <label class="filter-btn">
+                    <input type="checkbox" name="fields" value="m{{i}}_name" checked onchange="toggleColumns()">
+                    <span>M{{i}} Name</span>
+                </label>
+                <label class="filter-btn">
+                    <input type="checkbox" name="fields" value="m{{i}}_roll" onchange="toggleColumns()">
+                    <span>M{{i}} Roll</span>
+                </label>
+                <label class="filter-btn">
+                    <input type="checkbox" name="fields" value="m{{i}}_college" onchange="toggleColumns()">
+                    <span>M{{i}} Inst</span>
+                </label>
+                <label class="filter-btn">
+                    <input type="checkbox" name="fields" value="m{{i}}_year" onchange="toggleColumns()">
+                    <span>M{{i}} Year</span>
+                </label>
+                <label class="filter-btn">
+                    <input type="checkbox" name="fields" value="m{{i}}_branch" onchange="toggleColumns()">
+                    <span>M{{i}} Branch</span>
+                </label>
+                <label class="filter-btn">
+                    <input type="checkbox" name="fields" value="m{{i}}_section" onchange="toggleColumns()">
+                    <span>M{{i}} Sec</span>
+                </label>
+                {% endfor %}
+            </div>
+
+            <div class="divider"></div>
+
+            <div style="display: flex; gap: var(--space-4);">
+                <button type="button" class="btn btn-secondary" onclick="exportData('excel')">Export to Excel</button>
+                <button type="button" class="btn btn-secondary" onclick="exportData('pdf')">Export to PDF</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Teams Table -->
+    <div class="card" style="overflow-x: auto; padding: 0;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
+            <thead>
+                <tr style="background: var(--panel); border-bottom: 1px solid var(--rim);">
+                    <th style="padding: 16px;">Team</th>
+                    {% for i in range(1, 5) %}
+                    <th class="col-m{{i}}_name" style="padding: 16px;">M{{i}} Name</th>
+                    <th class="col-m{{i}}_roll" style="padding: 16px; display: none;">M{{i}} Roll</th>
+                    <th class="col-m{{i}}_college" style="padding: 16px; display: none;">M{{i}} Inst</th>
+                    <th class="col-m{{i}}_year" style="padding: 16px; display: none;">M{{i}} Yr</th>
+                    <th class="col-m{{i}}_branch" style="padding: 16px; display: none;">M{{i}} Br</th>
+                    <th class="col-m{{i}}_section" style="padding: 16px; display: none;">M{{i}} Sec</th>
+                    {% endfor %}
+                    <th style="padding: 16px; text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for team in teams %}
+                <tr style="border-bottom: 1px solid var(--rim); transition: background 0.2s;" onmouseover="this.style.background='rgba(196, 171, 108, 0.03)'" onmouseout="this.style.background='transparent'">
+                    <td style="padding: 16px; font-weight: 600; color: var(--gold);">{{ team.team_name }}</td>
+                    {% for i in range(1, 5) %}
+                    {% set member = team.members[i-1] if team.members|length >= i else {} %}
+                    <td class="col-m{{i}}_name" style="padding: 16px;">{{ member.name or '-' }}</td>
+                    <td class="col-m{{i}}_roll" style="padding: 16px; display: none;">{{ member.roll or '-' }}</td>
+                    <td class="col-m{{i}}_college" style="padding: 16px; display: none;">{{ member.college or '-' }}</td>
+                    <td class="col-m{{i}}_year" style="padding: 16px; display: none;">{{ member.year or '-' }}</td>
+                    <td class="col-m{{i}}_branch" style="padding: 16px; display: none;">{{ member.branch or '-' }}</td>
+                    <td class="col-m{{i}}_section" style="padding: 16px; display: none;">{{ member.section or '-' }}</td>
+                    {% endfor %}
+                    <td style="padding: 16px; text-align: right;">
+                        <a href="{{ url_for('edit_team', team_id=team._id|string) }}" 
+                           style="color: var(--gold); text-decoration: none; font-weight: 600; margin-right: 15px;">Edit</a>
+                        <a href="{{ url_for('delete_team', team_id=team._id|string) }}" 
+                           onclick="return confirm('WARNING: Permanently purge this team and unlock the user?')" 
+                           style="color: var(--err); text-decoration: none; font-weight: 600;">Purge</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function toggleColumns() {
+    const checkboxes = document.querySelectorAll('input[name="fields"]');
+    checkboxes.forEach(cb => {
+        const colClass = 'col-' + cb.value;
+        const columns = document.querySelectorAll('.' + colClass);
+        columns.forEach(col => {
+            col.style.display = cb.checked ? 'table-cell' : 'none';
+        });
+    });
+}
+
+function exportData(format) {
+    const form = document.getElementById('export-form');
+    form.action = `/admin/export/${format}`;
+    form.submit();
+}
+
+// Initial sync
+window.onload = toggleColumns;
+</script>
+{% endblock %}
